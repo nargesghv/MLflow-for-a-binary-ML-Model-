@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+pydantic
+mlflow==2.14.3
+boto3
+numpy
+pandas
+scikit-learn

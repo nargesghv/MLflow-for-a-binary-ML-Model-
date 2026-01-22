@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD: mlflow
+      POSTGRES_DB: mlflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  mlflow:
+    build: ./mlflow
+    depends_on:
+      - postgres
+      - minio
+    environment:
+      AWS_ACCESS_KEY_ID: minio
+      AWS_SECRET_ACCESS_KEY: minio12345
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+    ports:
+      - "5000:5000"
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql://mlflow:mlflow@postgres:5432/mlflow
+      --default-artifact-root s3://mlflow/
+
+  serving:
+    build: ./serving
+    depends_on:
+      - mlflow
+      - minio
+    environment:
+      MODEL_NAME: breast-cancer-logreg
+      MODEL_STAGE: Production
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minio
+      AWS_SECRET_ACCESS_KEY: minio12345
+      INFERENCE_LOG_PATH: /app/inference_logs/inference.jsonl
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./serving/inference_logs:/app/inference_logs
+
+  monitoring:
+    build: ./monitoring
+    depends_on:
+      - serving
+    environment:
+      INFERENCE_LOG_PATH: /app/inference_logs/inference.jsonl
+      REFERENCE_PATH: /app/reference/reference_X_train.parquet
+      REPORT_PATH: /app/reports/drift_report.json
+    volumes:
+      - ./serving/inference_logs:/app/inference_logs
+      - ./training_reference:/app/reference
+      - ./monitoring_reports:/app/reports
+
+volumes:
+  pgdata:
+  miniodata:
+
+

@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.env
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*~
+
+# Generated / local data (directories kept via .gitkeep)
+serving/inference_logs/*
+!serving/inference_logs/.gitkeep
+monitoring_reports/*
+!monitoring_reports/.gitkeep
+training_reference/*
+!training_reference/.gitkeep
+
+# Scratch
+**/Untitled
+**/Untitled*
+
+# OS
+.DS_Store
+Thumbs.db
